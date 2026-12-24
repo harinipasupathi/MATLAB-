@@ -1,0 +1,86 @@
+
+%% MODULE: AI-ASSISTED FAULT DIAGNOSTICS
+
+clc;
+
+%% 1. Retrieve API key
+
+apiKey = getenv('GROQ_API_KEY');
+
+if isempty(apiKey)
+    error('Groq API key not found.');
+end
+
+%% 2. Simulated fault information
+
+temperature = 45;
+voltage = 12.1;
+current = 1.5;
+
+fault_reason = "High Temperature";
+system_state = "SAFE";
+
+%% 3. Create diagnostic prompt
+
+prompt = sprintf([ ...
+    'You are an embedded systems diagnostic assistant.\n' ...
+    'Analyse the following simulated telemetry:\n\n' ...
+    'Temperature: %.2f C\n' ...
+    'Voltage: %.2f V\n' ...
+    'Current: %.2f A\n' ...
+    'Fault detected: %s\n' ...
+    'System state: %s\n\n' ...
+    'Explain:\n' ...
+    '1. What happened?\n' ...
+    '2. Possible causes.\n' ...
+    '3. What should an engineer investigate?\n' ...
+    'Keep the explanation concise and technical.\n' ...
+    'Do not claim to know the actual root cause.' ...
+    ], temperature, voltage, current, ...
+    fault_reason, system_state);
+
+%% 4. Prepare Groq API request
+
+url = 'https://api.groq.com/openai/v1/chat/completions';
+
+messages = {struct( ...
+    'role', 'user', ...
+    'content', prompt)};
+
+requestBody = struct();
+
+requestBody.model = 'openai/gpt-oss-20b';
+requestBody.messages = messages;
+requestBody.max_completion_tokens = 500;
+requestBody.temperature = 0.3;
+
+headers = {
+    'Authorization', ['Bearer ' apiKey];
+    'Content-Type', 'application/json'
+    };
+
+options = weboptions( ...
+    'HeaderFields', headers, ...
+    'MediaType', 'application/json', ...
+    'Timeout', 60);
+
+%% 5. Send fault information to AI
+
+try
+
+    response = webwrite(url, requestBody, options);
+
+    aiResponse = response.choices(1).message.content;
+
+    fprintf('\n====================================\n');
+    fprintf(' AI FAULT DIAGNOSTIC REPORT\n');
+    fprintf('====================================\n');
+
+    fprintf('%s\n', aiResponse);
+
+catch ME
+
+    fprintf('\nAI diagnostic request failed:\n');
+    fprintf('%s\n', ME.message);
+
+end
